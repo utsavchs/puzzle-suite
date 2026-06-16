@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LOGIC CORE // 3-in-1 Puzzle Suite</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            width: 100%;
+            min-height: 100%;
+            background-color: #05070c;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        #arcadeCabinet {
+            width: 100%;
+            max-width: 480px;
+            background-color: #0f131a;
+            border: 2px solid #334155;
+            border-radius: 16px;
+            padding: 15px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(56, 189, 248, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* MASTER GAME NAV SWITCHER DOCK */
+        #gameSwitcher {
+            display: flex;
+            background-color: #07090d;
+            padding: 5px;
+            border-radius: 8px;
+            border: 1px solid #1e293b;
+            gap: 5px;
+        }
+        .nav-btn {
+            flex: 1;
+            padding: 10px 5px;
+            background: none;
+            border: none;
+            color: #64748b;
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+        .nav-btn.active {
+            background-color: #1e293b;
+            color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+        }
+
+        /* UNIFIED SIMULATION GRID VIEWPORT */
+        #matrixViewport {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background-color: #07090d;
+            border: 3px solid #111;
+            border-radius: 8px;
+            display: grid;
+            padding: 8px;
+            gap: 4px;
+            position: relative;
+        }
+
+        /* GENERIC INTERACTIVE CELL TILES STYLES */
+        .cell {
+            background-color: #1e293b;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            transition: all 0.1s ease;
+            position: relative;
+        }
+        .cell:active { transform: scale(0.95); }
+
+        /* MINESWEEPER THEMATIC SUB-CLASSES */
+        .ms-unrevealed { background-color: #334155; border: 1px solid #475569; }
+        .ms-unrevealed::after { content: ''; position: absolute; top:2px; left:2px; right:2px; bottom:2px; background: rgba(255,255,255,0.03); border-radius:2px;}
+        .ms-revealed { background-color: #0d1117; color: #94a3b8; border: 1px solid #1e293b; cursor: default; }
+        .ms-flagged { background-color: #eab308 !important; box-shadow: 0 0 10px #eab308; }
+        .ms-mine { background-color: #ef4444 !important; box-shadow: 0 0 15px #ef4444; }
+        /* Dynamic proximity numbers color scales */
+        .count-1 { color: #38bdf8; } .count-2 { color: #4ade80; }
+        .count-3 { color: #f87171; } .count-4 { color: #c084fc; }
+
+        /* SAMEGAME BLOCK COLLAPSE COLORS COLOR BLOCKS */
+        .sg-clr-0 { background: radial-gradient(circle, #38bdf8 20%, #0369a1 80%); box-shadow: 0 0 8px rgba(56,189,248,0.3); }
+        .sg-clr-1 { background: radial-gradient(circle, #ec4899 20%, #be185d 80%); box-shadow: 0 0 8px rgba(236,72,153,0.3); }
+        .sg-clr-2 { background: radial-gradient(circle, #eab308 20%, #a16207 80%); box-shadow: 0 0 8px rgba(234,179,8,0.3); }
+        .sg-clr-3 { background: radial-gradient(circle, #22c55e 20%, #15803d 80%); box-shadow: 0 0 8px rgba(34,197,94,0.3); }
+
+        /* LIGHTS OUT DIGITAL SWITCH MODULE CLASSES */
+        .lo-on { background-color: #66fcf1; box-shadow: 0 0 15px #66fcf1; border: 1px solid #fff; }
+        .lo-off { background-color: #11141a; border: 1px solid #222831; }
+
+        /* DASHBOARD METRICS TELEMETRY HUB */
+        #hudDisplay {
+            background-color: #07090d;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 10px 15px;
+            color: #64748b;
+            font-family: monospace;
+            font-size: 11px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .hud-val { color: #f8fafc; font-weight: bold; font-size: 13px; }
+        #statusTicker {
+            text-align: center;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            font-family: monospace;
+        }
+
+        /* ACTION DECK AUXILIARY MODIFIERS BUTTON BAR */
+        #actionDeck {
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            flex: 1;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            padding: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-family: monospace;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+        .action-btn:active { background-color: #334155; }
+        #flagToggleBtn.active {
+            background-color: #eab308;
+            color: #000;
+            border-color: #eab308;
+            box-shadow: 0 0 12px #eab308;
+        }
+
+        /* Overlay end-state modal layer blocks */
+        #winOverlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(7, 9, 13, 0.96);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="arcadeCabinet">
+        <div id="gameSwitcher">
+            <button class="nav-btn active" onclick="switchActiveGameMode('mines')">Minesweeper</button>
+            <button class="nav-btn" onclick="switchActiveGameMode('same')">SameGame</button>
+            <button class="nav-btn" onclick="switchActiveGameMode('lights')">Lights Out</button>
+        </div>
+
+        <div id="matrixViewport"></div>
+
+        <div id="hudDisplay">
+            <div>TRACK A: <span id="hudLabelA">MINES</span>: <span id="hudValA" class="hud-val">10</span></div>
+            <div>TRACK B: <span id="hudLabelB">CLEARED</span>: <span id="hudValB" class="hud-val">0</span></div>
+        </div>
+
+        <div id="statusTicker" style="background-color: #1e293b; color: #38bdf8;">GRID ARRAY ONLINE</div>
+
+        <div id="actionDeck">
+            <button class="action-btn" id="flagToggleBtn">⛏️ DIG MODE</button>
+            <button class="action-btn" id="resetBtn">RESET PUZZLE</button>
+        </div>
+    </div>
+
+    <script>
+        const viewport = document.getElementById('matrixViewport');
+        const hudLabelA = document.getElementById('hudLabelA');
+        const hudLabelB = document.getElementById('hudLabelB');
+        const hudValA = document.getElementById('hudValA');
+        const hudValB = document.getElementById('hudValB');
+        const statusTicker = document.getElementById('statusTicker');
+        const flagToggleBtn = document.getElementById('flagToggleBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let activeGameMode = 'mines'; // mines, same, lights
+        let gameState = 'PLAYING'; // PLAYING, ENDED
+        let gridMatrix = []; // Two-dimensional dynamic array tracker cache mapping logic states values
+
+        // Game Configuration Parameter Configurations Tables
+        let gridRows = 9, gridCols = 9;
+        
+        // Minesweeper Specific Tracker Registers Flags Controls
+        let minesTotalCount = 10;
+        let isFlagPlacementModeActive = false;
+
+        // SameGame Multipliers Score Trackers
+        let sameGameRunningScore = 0;
+
+        function updateStatusTicker(text, hexBgColor, hexTextColor) {
+            statusTicker.innerText = text;
+            statusTicker.style.backgroundColor = hexBgColor;
+            statusTicker.style.color = hexTextColor;
+        }
+
+        // SWITCH GAME ARCHITECTURE DOCK MANAGER LOOPS PIPELINES SYSTEM
+        function switchActiveGameMode(modeKey) {
+            // Update Tab Indicators Layouts active navigation focus styles tags properties classes
+            const tabs = document.querySelectorAll('.nav-btn');
+            tabs[0].classList.toggle('active', modeKey === 'mines');
+            tabs[1].classList.toggle('active', modeKey === 'same');
+            tabs[2].classList.toggle('active', modeKey === 'lights');
+
+            activeGameMode = modeKey;
+            
+            // Clean up custom modifier toggle button visibility profiles parameters settings fields properties
+            if (activeGameMode === 'mines') {
+                flagToggleBtn.style.display = 'block';
+                isFlagPlacementModeActive = false;
+                flagToggleBtn.className = 'action-btn';
+                flagToggleBtn.innerText = '⛏️ DIG MODE';
+            } else {
+                flagToggleBtn.style.display = 'none';
+            }
+
+            initializeSelectedPuzzleEngine();
+        }
+
+        // CENTRAL ROUTING CONTROLLER INITIALIZER PASS CHANNELS STACKS
+        function initializeSelectedPuzzleEngine() {
+            gameState = 'PLAYING';
+            viewport.innerHTML = '';
+            gridMatrix = [];
+            sameGameRunningScore = 0;
+
+            updateStatusTicker("GRID SYSTEM RESTOCK CLEAN", "#1e293b", "#38bdf8");
+
+            if (activeGameMode === 'mines') {
+                gridRows = 9; gridCols = 9;
+                hudLabelA.innerText = 'MINES'; hudValA.innerText = minesTotalCount;
+                hudLabelB.innerText = 'SAFE LEFT'; hudValB.innerText = (gridRows * gridCols) - minesTotalCount;
+                viewport.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+                buildMinesweeperLogicalDataMatrix();
+            } 
+            else if (activeGameMode === 'same') {
+                gridRows = 10; gridCols = 10;
+                hudLabelA.innerText = 'SCORE'; hudValA.innerText = '0';
+                hudLabelB.innerText = 'BLOCKS'; hudValB.innerText = gridRows * gridCols;
+                viewport.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+                buildSameGameLogicalDataMatrix();
+            } 
+            else if (activeGameMode === 'lights') {
+                gridRows = 5; gridCols = 5; // Standard classic Lights Out grid index dimensions parameters scale
+                hudLabelA.innerText = 'ACTIVE'; hudValA.innerText = '0';
+                hudLabelB.innerText = 'GOAL'; hudValB.innerText = 'ALL OFF';
+                viewport.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+                buildLightsOutLogicalDataMatrix();
+            }
+
+            drawMatrixViewportDOM();
+        }
+
+        // ----------------------------------------------------
+        // MODULE 1: SLEEK MINESWEEPER LOGIC ARCHITECTURE ENGINE
+        // ----------------------------------------------------
+        function buildMinesweeperLogicalDataMatrix() {
+            // Allocate initial empty matrix blocks templates arrays fields properties variables properties
+            for (let r = 0; r < gridRows; r++) {
+                gridMatrix[r] = [];
+                for (let c = 0; c < gridCols; c++) {
+                    gridMatrix[r][c] = { r: r, c: c, isMine: false, count: 0, state: 'hidden' }; // state: hidden, revealed, flagged
+                }
+            }
+
+            // Distribute mine hazards randomly across the empty framework allocations matrices maps fields
+            let minesPlacementsDeployed = 0;
+            while (minesPlacementsDeployed < minesTotalCount) {
+                let rr = Math.floor(Math.random() * gridRows);
+                let rc = Math.floor(Math.random() * gridCols);
+                if (!gridMatrix[rr][rc].isMine) {
+                    gridMatrix[rr][rc].isMine = true;
+                    minesPlacementsDeployed++;
+                }
+            }
+
+            // Pre-calculate adjacent boundary proximity coefficients calculations parameters matching counters
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    if (!gridMatrix[r][c].isMine) {
+                        gridMatrix[r][c].count = countSurroundingMinesAdjacent(r, c);
+                    }
+                }
+            }
+        }
+
+        function countSurroundingMinesAdjacent(row, col) {
+            let matches = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    let nr = row + dr; let nc = col + dc;
+                    if (nr >= 0 && nr < gridRows && nc >= 0 && nc < gridCols) {
+                        if (gridMatrix[nr][nc].isMine) matches++;
+                    }
+                }
+            }
+            return matches;
+        }
+
+        function handleMinesweeperTileInteraction(cellData) {
+            if (cellData.state === 'revealed') return;
+
+            if (isFlagPlacementModeActive) {
+                // Toggle flag markers state variables tracking systems readouts properties parameters
+                if (cellData.state === 'hidden') {
+                    cellData.state = 'flagged';
+                } else if (cellData.state === 'flagged') {
+                    cellData.state = 'hidden';
+                }
+                evaluateMinesweeperWinConditions();
+                return;
+            }
+
+            // DIG MODE ATTEMPT ACTION EXECUTIONS
+            if (cellData.state === 'flagged') return; // Protect flagged tiles from explosive misclicks
+
+            if (cellData.isMine) {
+                triggerMinesweeperDefeatExplosion(cellData);
+                return;
+            }
+
+            // Execute cascading zero-proximity clearance expansions loops functions algorithms recursive arrays trackers
+            revealMinesweeperTileCascade(cellData.r, cellData.c);
+            evaluateMinesweeperWinConditions();
+        }
+
+        function revealMinesweeperTileCascade(r, c) {
+            if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
+            let tile = gridMatrix[r][c];
+            if (tile.state !== 'hidden' || tile.isMine) return;
+
+            tile.state = 'revealed';
+
+            if (tile.count === 0) {
+                // Spread recursively into all 8 neighbors cells sectors grid maps indices variables
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        revealMinesweeperTileCascade(r + dr, c + dc);
+                    }
+                }
+            }
+        }
+
+        function evaluateMinesweeperWinConditions() {
+            let unrevealedSafeTilesRemainingCount = 0;
+            let activeFlagCount = 0;
+
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    let tile = gridMatrix[r][c];
+                    if (!tile.isMine && tile.state !== 'revealed') unrevealedSafeTilesRemainingCount++;
+                    if (tile.state === 'flagged') activeFlagCount++;
+                }
+            }
+
+            hudValA.innerText = Math.max(0, minesTotalCount - activeFlagCount);
+            hudValB.innerText = unrevealedSafeTilesRemainingCount;
+
+            if (unrevealedSafeTilesRemainingCount === 0) {
+                triggerEndPuzzleVictoryState("SYSTEM SECURED // ALL MINES BYPASSED");
+            }
+        }
+
+        function triggerMinesweeperDefeatExplosion(hitTile) {
+            gameState = 'ENDED';
+            updateStatusTicker("MINE INTERCEPTED // SYSTEM CRASHED", "#ef4444", "#ffffff");
+            
+            // Reveal all other mine positions across entire grid map to user view markers elements
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    if (gridMatrix[r][c].isMine) gridMatrix[r][c].state = 'revealed';
+                }
+            }
+            drawMatrixViewportDOM();
+            triggerVisualEndGameOverlay(false, "EXPLOSIVE CRITICAL INTERCEPT");
+        }
+
+        // Click handler modifier hook attached directly to utility button row bar panel tools
+        flagToggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (activeGameMode !== 'mines' || gameState !== 'PLAYING') return;
+
+            isFlagPlacementModeActive = !isFlagPlacementModeActive;
+            if (isFlagPlacementModeActive) {
+                flagToggleBtn.classList.add('active');
+                flagToggleBtn.innerText = '🚩 FLAG MODE';
+                updateStatusTicker("PLACING TARGET WARNING FLAGS", "#eab308", "#000000");
+            } else {
+                flagToggleBtn.classList.remove('active');
+                flagToggleBtn.innerText = '⛏️ DIG MODE';
+                updateStatusTicker("DIG DEEP CHANNELS ACTIVE", "#1e293b", "#38bdf8");
+            }
+        });
+
+        // ----------------------------------------------------
+        // MODULE 2: SAMEGAME BLOCK COLLAPSE GRAVITY ENGINE
+        // ----------------------------------------------------
+        function buildSameGameLogicalDataMatrix() {
+            for (let r = 0; r < gridRows; r++) {
+                gridMatrix[r] = [];
+                for (let c = 0; c < gridCols; c++) {
+                    // Populate grid pre-filled randomly with 4 distinct color profile identifiers integers values sets
+                    let colorId = Math.floor(Math.random() * 4);
+                    gridMatrix[r][c] = { r: r, c: c, color: colorId, isEmpty: false };
+                }
+            }
+        }
+
+        function handleSameGameTileInteraction(clickedTile) {
+            if (clickedTile.isEmpty) return;
+
+            // Pinpoint matching connected clusters using flood fill trace algorithm loops fields path sets
+            let connectedClusterList = [];
+            findConnectedSameGameCluster(clickedTile.r, clickedTile.c, clickedTile.color, connectedClusterList);
+
+            // Strict Adult Constraint Rule: Must tap a cluster of TWO or more touching tiles to clear!
+            if (connectedClusterList.length < 2) {
+                updateStatusTicker("INVALID CELL CHANNELS: TARGET INDIVIDUAL CLUSTERS", "#0f131a", "#ef4444");
+                return;
+            }
+
+            // Terminate items: wipe out matched cluster units elements fields properties
+            connectedClusterList.forEach(tile => {
+                gridMatrix[tile.r][tile.c].isEmpty = true;
+                gridMatrix[tile.r][tile.c].color = -1;
+            });
+
+            // Calculate score addition formula matching traditional progression multipliers curves values
+            let pointsGained = (connectedClusterList.length - 1) * (connectedClusterList.length - 1);
+            sameGameRunningScore += pointsGained;
+
+            // Pull downwards vertical rows to apply fluid cascade gravity offsets checks tracking columns sets loops
+            applySameGameGravityCascades();
+            
+            // Slide columns sideways leftward if empty gap tracks materialize completely through matrix base maps
+            applySameGameColumnShiftCompressions();
+
+            // Check if any matching legal moves remain on map field area
+            evaluateSameGameOngoingPuzzleStateOverwatches();
+        }
+
+        function findConnectedSameGameCluster(r, c, matchColorId, listAccumulator) {
+            if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
+            let tile = gridMatrix[r][c];
+            if (tile.isEmpty || tile.color !== matchColorId) return;
+
+            // Look inside accumulator array to guard against cyclic redundant evaluation path loops lines checks
+            if (listAccumulator.some(item => item.r === r && item.c === c)) return;
+
+            listAccumulator.push({ r: r, c: c });
+
+            // Search 4 cardinally touching neighbors directions vectors paths parameters indices
+            findConnectedSameGameCluster(r - 1, c, matchColorId, listAccumulator);
+            findConnectedSameGameCluster(r + 1, c, matchColorId, listAccumulator);
+            findConnectedSameGameCluster(r, c - 1, matchColorId, listAccumulator);
+            findConnectedSameGameCluster(r, c + 1, matchColorId, listAccumulator);
+        }
+
+        function applySameGameGravityCascades() {
+            // Traverse columns bottom-up to slide blocks into structural voids
+            for (let c = 0; c < gridCols; c++) {
+                let writeIndexRow = gridRows - 1;
+                for (let r = gridRows - 1; r >= 0; r--) {
+                    if (!gridMatrix[r][c].isEmpty) {
+                        if (r !== writeIndexRow) {
+                            gridMatrix[writeIndexRow][c].color = gridMatrix[r][c].color;
+                            gridMatrix[writeIndexRow][c].isEmpty = false;
+                            gridMatrix[r][c].isEmpty = true;
+                            gridMatrix[r][c].color = -1;
+                        }
+                        writeIndexRow--;
+                    }
+                }
+            }
+        }
+
+        function applySameGameColumnShiftCompressions() {
+            let writeColumnIndex = 0;
+            // Iterate left to right tracking full empty columns voids parameters checks markers fields
+            for (let c = 0; c < gridCols; c++) {
+                // Check if bottom-most cell of the column is empty (implies full column is empty via gravity)
+                let isColEmpty = gridMatrix[gridRows - 1][c].isEmpty;
+                if (!isColEmpty) {
+                    if (c !== writeColumnIndex) {
+                        // Transfer entire vertical stack rightwards to close structural gaps paths markers
+                        for (let r = 0; r < gridRows; r++) {
+                            gridMatrix[r][writeColumnIndex].color = gridMatrix[r][c].color;
+                            gridMatrix[r][writeColumnIndex].isEmpty = gridMatrix[r][c].isEmpty;
+                            
+                            gridMatrix[r][c].isEmpty = true;
+                            gridMatrix[r][c].color = -1;
+                        }
+                    }
+                    writeColumnIndex++;
+                }
+            }
+        }
+
+        function evaluateSameGameOngoingPuzzleStateOverwatches() {
+            let totalBlocksLeftCount = 0;
+            let legalMovesPairsFound = 0;
+
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    let tile = gridMatrix[r][c];
+                    if (!tile.isEmpty) {
+                        totalBlocksLeftCount++;
+                        // Scan horizontal right and vertical down touching neighbors cells bounds
+                        if (c + 1 < gridCols && gridMatrix[r][c + 1].color === tile.color) legalMovesPairsFound++;
+                        if (r + 1 < gridRows && gridMatrix[r + 1][c].color === tile.color) legalMovesPairsFound++;
+                    }
+                }
+            }
+
+            hudValA.innerText = sameGameRunningScore;
+            hudValB.innerText = totalBlocksLeftCount;
+
+            if (totalBlocksLeftCount === 0) {
+                triggerEndPuzzleVictoryState(`PERFECT RECOVERY! SQUAD MATCH WIPE BONUS: Score ${sameGameRunningScore}`);
+            } else if (legalMovesPairsFound === 0) {
+                // Puzzle finished due to total stale-mate blocks lockouts paths settings
+                gameState = 'ENDED';
+                updateStatusTicker(`STALEMATE // BLOCKS LOCKED // RECORD: ${sameGameRunningScore}`, "#334155", "#ffffff");
+                triggerVisualEndGameOverlay(true, `Grid Locked! Remaining Blocks: ${totalBlocksLeftCount}`);
+            }
+        }
+
+        // ----------------------------------------------------
+        // MODULE 3: LIGHTS OUT LOGIC MATRIX CELLULAR SWITCHER
+        // ----------------------------------------------------
+        function buildLightsOutLogicalDataMatrix() {
+            for (let r = 0; r < gridRows; r++) {
+                gridMatrix[r] = [];
+                for (let c = 0; c < gridCols; c++) {
+                    gridMatrix[r][c] = { r: r, c: c, isOn: false };
+                }
+            }
+
+            // Procedurally inject interactive valid toggle clicks path targets on map grid to generate a 100% legal, solvable puzzle setup
+            let initializationScrambleShufflesCount = 6 + Math.floor(Math.random() * 6);
+            for (let i = 0; i < initializationScrambleShufflesCount; i++) {
+                let rx = Math.floor(Math.random() * gridRows);
+                let ry = Math.floor(Math.random() * gridCols);
+                executeLightsOutToggleCascades(rx, ry, true); // Direct initial quiet background scramble configuration setup
+            }
+
+            recountLightsOutActiveNodes();
+        }
+
+        function handleLightsOutTileInteraction(clickedTile) {
+            executeLightsOutToggleCascades(clickedTile.r, clickedTile.c, false);
+            recountLightsOutActiveNodes();
+        }
+
+        function executeLightsOutToggleCascades(row, col, isQuietScrambleMode) {
+            // Toggle center cell coordinates nodes sets metrics properties
+            toggleSingleLightCellNodeState(row, col);
+            // Toggle all four cardinally touching adjacent cell positions borders checks lines
+            toggleSingleLightCellNodeState(row - 1, col);
+            toggleSingleLightCellNodeState(row + 1, col);
+            toggleSingleLightCellNodeState(row, col - 1);
+            toggleSingleLightCellNodeState(row, col + 1);
+        }
+
+        function toggleSingleLightCellNodeState(r, c) {
+            if (r >= 0 && r < gridRows && c >= 0 && c < gridCols) {
+                gridMatrix[r][c].isOn = !gridMatrix[r][c].isOn;
+            }
+        }
+
+        function recountLightsOutActiveNodes() {
+            let totalOnCount = 0;
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    if (gridMatrix[r][c].isOn) totalOnCount++;
+                }
+            }
+
+            hudValA.innerText = totalOnCount;
+            hudValB.innerText = '0 (ALL OFF)';
+
+            if (totalOnCount === 0 && gameState === 'PLAYING') {
+                triggerEndPuzzleVictoryState("MATRIX MATRIX STABILIZED: ALL CIRCUITS DEACTIVATED!");
+            }
+        }
+
+        // ----------------------------------------------------
+        // MODULE 4: UNIFIED DISPLAY AND GRAPHICS RENDERING SYSTEM
+        // ----------------------------------------------------
+        function drawMatrixViewportDOM() {
+            viewport.innerHTML = ''; // Wipe visible nodes grid containers arrays elements inside layout viewport window
+
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    const tileElement = document.createElement('div');
+                    tileElement.className = 'cell';
+                    
+                    let dataRef = gridMatrix[r][c];
+
+                    // Contextual Conditional Rendering Maps based on the selected Active Mode Configuration Key
+                    if (activeGameMode === 'mines') {
+                        if (dataRef.state === 'hidden') tileElement.classList.add('ms-unrevealed');
+                        else if (dataRef.state === 'flagged') tileElement.classList.add('ms-flagged');
+                        else if (dataRef.state === 'revealed') {
+                            if (dataRef.isMine) {
+                                tileElement.classList.add('ms-mine');
+                                tileElement.innerText = '💣';
+                            } else {
+                                tileElement.classList.add('ms-revealed');
+                                if (dataRef.count > 0) {
+                                    tileElement.innerText = dataRef.count;
+                                    tileElement.classList.add(`count-${dataRef.count}`);
+                                }
+                            }
+                        }
+                    } 
+                    else if (activeGameMode === 'same') {
+                        if (dataRef.isEmpty) {
+                            tileElement.style.background = 'none';
+                            tileElement.style.border = 'none';
+                            tileElement.style.cursor = 'default';
+                        } else {
+                            tileElement.classList.add(`sg-clr-${dataRef.color}`);
+                        }
+                    } 
+                    else if (activeGameMode === 'lights') {
+                        tileElement.classList.add(dataRef.isOn ? 'lo-on' : 'lo-off');
+                    }
+
+                    // Attach cross-platform universal tap click listener hooks pipelines systems execution routines
+                    tileElement.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        if (gameState !== 'PLAYING') return;
+
+                        if (activeGameMode === 'mines') handleMinesweeperTileInteraction(dataRef);
+                        else if (activeGameMode === 'same') handleSameGameTileInteraction(dataRef);
+                        else if (activeGameMode === 'lights') handleLightsOutTileInteraction(dataRef);
+
+                        drawMatrixViewportDOM(); // Re-render visual changes on layout trees parameters changes loops properties
+                    });
+
+                    viewport.appendChild(tileElement);
+                }
+            }
+        }
+
+        function triggerEndPuzzleVictoryState(successStringLog) {
+            gameState = 'ENDED';
+            updateStatusTicker("PUZZLE OVER // MATRIX RESOLVED", "#22c55e", "#ffffff");
+            logMatchTrace(`DATA CLONE PROGRESS SUCCESS: ${successStringLog}`);
+            triggerVisualEndGameOverlay(true, "VICTORY STABILITY CRITERIA ACHIEVED");
+        }
+
+        function triggerVisualEndGameOverlay(isWinStatus, primaryMessageStringText) {
+            const overlay = document.createElement('div');
+            overlay.id = 'winOverlay';
+            
+            let colorHexCode = isWinStatus ? '#22c55e' : '#ef4444';
+            overlay.innerHTML = `
+                <h1 style="color:${colorHexCode}; font-size:26px; margin-bottom:8px; font-family:monospace;">${isWinStatus ? 'CORE COMPLETED' : 'CORE DISCONNECTED'}</h1>
+                <p style="font-size:12px; font-family:monospace; color:#94a3b8; margin-bottom:20px; text-transform:uppercase;">${primaryMessageStringText}</p>
+                <button onclick="initializeSelectedPuzzleEngine()" style="padding:10px 25px; background-color:#1e293b; color:#fff; font-weight:bold; font-family:monospace; font-size:12px; border:1px solid #334155; border-radius:4px; cursor:pointer; text-transform:uppercase; width:80%;">INITIALIZE NEW MATCH</button>
+            `;
+            viewport.appendChild(overlay);
+        }
+
+        function logMatchTrace(text) { console.log(`> ${text}`); }
+
+        // Attach action buttons event listeners interfaces pipelines hooks parameters
+        resetBtn.addEventListener('click', (e) => { e.preventDefault(); initializeSelectedPuzzleEngine(); });
+
+        // Launch initial game configuration on boots runtime cycle timelines paths handles setup properties fields loops metrics sets.
+        initializeSelectedPuzzleEngine();
+    </script>
+</body>
+</html>
